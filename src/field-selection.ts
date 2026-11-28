@@ -240,7 +240,7 @@ function findUnknownFields(
  * reconstructFieldPath(['foo', 0, 'bar']) // foo[0].bar
  * ```
  *
- * Segments which have a special character such as `.` will be wrapped in brackets and quotes,
+ * Empty segments and segments with a special character such as `.` are wrapped in brackets and quotes,
  * which also matches JS syntax for objects with such keys.
  *
  * ```
@@ -252,9 +252,9 @@ export function reconstructFieldPath(segments: readonly string[]): string {
     let part = '';
     segment = segment === '\\*' ? '*' : segment;
 
-    if (/[.[\]"\\]/.test(segment)) {
-      // Special char key access
-      part = `[${JSON.stringify(segment)}]`;
+    // Keep empty keys distinct from the whole-location path.
+    if (segment === '' || /[.[\]"\\]/.test(segment)) {
+      part = quoteFieldPathSegment(segment);
     } else if (/^\d+$/.test(segment)) {
       // Index access
       part = `[${segment}]`;
@@ -268,4 +268,9 @@ export function reconstructFieldPath(segments: readonly string[]): string {
 
     return prev + part;
   }, '');
+}
+
+// Quote a literal field name using bracket notation.
+function quoteFieldPathSegment(segment: string): string {
+  return `[${JSON.stringify(segment)}]`;
 }
