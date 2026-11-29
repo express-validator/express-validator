@@ -1,4 +1,7 @@
 import { reconstructFieldPath, selectFields, selectUnknownFields } from './field-selection';
+import { matchedData } from './matched-data';
+import { body } from './middlewares/validation-chain-builders';
+import { validationResult } from './validation-result';
 
 describe('selectFields()', () => {
   it('selects single field from single location', () => {
@@ -561,6 +564,13 @@ describe('selectUnknownFields()', () => {
 
 describe('reconstructFieldPath()', () => {
   it.each([
+    ['whole location', [], ''],
+    ['empty segment', [''], '[""]'],
+    ['leading empty segment', ['', 'city'], '[""].city'],
+    ['middle empty segment', ['user', '', 'city'], 'user[""].city'],
+    ['trailing empty segment', ['user', ''], 'user[""]'],
+    ['consecutive empty segments', ['', ''], '[""][""]'],
+    ['empty segment after an index', ['users', '0', ''], 'users[0][""]'],
     ['single text segment', ['foo'], 'foo'],
     ['multiple text segments', ['foo', 'bar', 'baz'], 'foo.bar.baz'],
     ['trailing numeric segment', ['foo', '0'], 'foo[0]'],
@@ -572,5 +582,94 @@ describe('reconstructFieldPath()', () => {
     ['text segment with backslashes', ['foo', 'bar\\baz'], 'foo["bar\\\\baz"]'],
   ])('%s', (_name, input, expected) => {
     expect(reconstructFieldPath(input)).toBe(expected);
+  });
+});
+
+describe('empty-string field paths', () => {
+  it('keeps the empty key distinct from the whole location', () => {
+    const req = { body: { '': 'x' } };
+    const instances = selectFields(req, ['', '[""]'], ['body']);
+
+    expect(instances).toHaveLength(2);
+    expect(instances[0]).toMatchObject({ path: '', value: req.body });
+    expect(instances[1]).toMatchObject({ path: '[""]', value: 'x' });
+  });
+
+  it.each([
+    {
+      name: 'top-level empty keys',
+      input: { '': ' x ', name: ' Ann ' },
+      field: '*',
+      expected: { '': 'x', name: 'Ann' },
+    },
+    {
+      name: 'empty parent keys',
+      input: { '': { city: ' Oslo ' } },
+      field: '*.city',
+      expected: { '': { city: 'Oslo' } },
+    },
+    {
+      name: 'empty keys between named fields',
+      input: { user: { '': { city: ' Oslo ' } } },
+      field: 'user.*.city',
+      expected: { user: { '': { city: 'Oslo' } } },
+    },
+    {
+      name: 'trailing empty keys',
+      input: { user: { '': ' x ' } },
+      field: 'user.*',
+      expected: { user: { '': 'x' } },
+    },
+    {
+      name: 'consecutive empty keys',
+      input: { '': { '': ' x ' } },
+      field: '*.*',
+      expected: { '': { '': 'x' } },
+    },
+    {
+      name: 'empty keys under array indexes',
+      input: { users: [{ '': ' x ' }] },
+      field: 'users.*.*',
+      expected: { users: [{ '': 'x' }] },
+    },
+  ])('sanitizes and extracts $name in place', async ({ input, field, expected }) => {
+    const req = { body: input };
+    await body(field).trim().run(req);
+
+    expect(req.body).toEqual(expected);
+    const data = matchedData(req);
+    expect(data).toEqual(expected);
+  });
+
+  it('validates the value of an empty key', async () => {
+    const req = { body: { '': '5' } };
+    await body('*').isInt().run(req);
+    const errors = validationResult(req).array();
+
+    expect(errors).toEqual([]);
+  });
+
+  it('reports the empty key when its value is invalid', async () => {
+    const req = { body: { '': 'bad' } };
+    await body('*').isInt().run(req);
+    const errors = validationResult(req).array();
+
+    expect(errors).toEqual([
+      { type: 'field', value: 'bad', msg: 'Invalid value', path: '[""]', location: 'body' },
+    ]);
+  });
+
+  it('reports an unknown empty key at its actual path', () => {
+    const req = { body: { '': 'x', name: 'Ann' } };
+    const instances = selectUnknownFields(req, ['name'], ['body']);
+
+    expect(instances).toEqual([{ path: '[""]', value: 'x', location: 'body' }]);
+  });
+
+  it('preserves explicit whole-body sanitization', async () => {
+    const req = { body: ' x ' };
+    await body('').trim().run(req);
+
+    expect(req.body).toBe('x');
   });
 });
