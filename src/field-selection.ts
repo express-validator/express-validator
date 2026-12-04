@@ -108,6 +108,9 @@ function expandPath(
       const selectedPaths = expandPath(value, segments, nextPath, [key]).concat(
         // skip the first remaining segment, if it matches the current key
         rest[0] === key ? expandPath(value, rest.slice(1), nextPath, []) : [],
+        // a wildcard right after the globstar takes the current key, but the globstar is kept
+        // so that the next segment must exist, just like in `**.foo`
+        rest[0] === '*' ? expandPath(value, ['**', ...rest.slice(1)], nextPath, [key]) : [],
       );
       return _.uniqBy(selectedPaths, ({ path }) => path).map(({ path, values }) => ({
         path,

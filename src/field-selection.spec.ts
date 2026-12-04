@@ -408,6 +408,29 @@ describe('selectFields()', () => {
       });
     });
 
+    it('selects only existing fields when a wildcard follows a globstar', () => {
+      const req = {
+        query: { a: { b: { c: 1 } }, d: { c: 2 }, c: 3 },
+      };
+      const instances = selectFields(req, ['**.*.c'], ['query']);
+
+      expect(instances).toHaveLength(2);
+      expect(instances[0]).toMatchObject({
+        location: 'query',
+        path: 'a.b.c',
+        originalPath: '**.*.c',
+        pathValues: [['a', 'b']],
+        value: 1,
+      });
+      expect(instances[1]).toMatchObject({
+        location: 'query',
+        path: 'd.c',
+        originalPath: '**.*.c',
+        pathValues: [['d']],
+        value: 2,
+      });
+    });
+
     it('selects field if its path is a globstar', () => {
       const req = {
         query: { '**': 'foo' },
