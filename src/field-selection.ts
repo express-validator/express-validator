@@ -271,6 +271,8 @@ export function reconstructFieldPath(segments: readonly string[]): string {
 }
 
 // Quote a literal field name using bracket notation.
+// Only backslashes and double quotes are escaped: lodash's `toPath()` just drops the backslash
+// in front of any character, so JSON-style escapes such as `\n` would be read back as `n`.
 function quoteFieldPathSegment(segment: string): string {
-  return `[${JSON.stringify(segment)}]`;
+  return `["${segment.replace(/[\\"]/g, '\\$&')}"]`;
 }
