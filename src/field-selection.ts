@@ -125,7 +125,9 @@ export const selectUnknownFields = (
   knownFields: string[],
   locations: Location[],
 ): UnknownFieldInstance[] => {
-  const tree: Tree = {};
+  // Null-prototype objects, so field names like `__proto__` or `toString`
+  // are stored as plain keys instead of colliding with Object.prototype.
+  const tree: Tree = Object.create(null);
   knownFields.forEach(field => {
     const segments = field === '' ? [''] : _.toPath(field);
     pathToTree(segments, tree);
@@ -143,13 +145,23 @@ export const selectUnknownFields = (
 
 function pathToTree(segments: string[], tree: Tree) {
   // Will either create or merge into existing branch for the current path segment
-  const branch: Tree = tree[segments[0]] || (tree[segments[0]] = {});
+  if (!Object.prototype.hasOwnProperty.call(tree, segments[0])) {
+    tree[segments[0]] = Object.create(null);
+  }
+  const branch: Tree = tree[segments[0]]!;
   if (segments.length > 1) {
     pathToTree(segments.slice(1), branch);
   } else {
     // Leaf value.
-    branch[''] = {};
+    branch[''] = Object.create(null);
   }
+}
+
+// Only own branches count as known fields: reading tree[key] directly would
+// also find Object.prototype members (toString, constructor, __proto__, ...)
+// for request fields that were never declared.
+function ownBranch(tree: Tree, key: string): Tree | undefined {
+  return Object.prototype.hasOwnProperty.call(tree, key) ? tree[key] : undefined;
 }
 
 /**
@@ -170,8 +182,8 @@ function findUnknownFields(
   treePath: string[] = [],
   unknownFields: UnknownFieldInstance[] = [],
 ): UnknownFieldInstance[] {
-  const globstarBranch = tree['**'];
-  if (tree[''] || globstarBranch?.['']) {
+  const globstarBranch = ownBranch(tree, '**');
+  if (ownBranch(tree, '') || (globstarBranch && ownBranch(globstarBranch, ''))) {
     // The rest of the tree from here is covered by some validation chain
     // For example, when the current treePath is `['foo', 'bar']` but `foo` is known
     return unknownFields;
@@ -191,9 +203,9 @@ function findUnknownFields(
     return unknownFields;
   }
 
-  const wildcardBranch = tree['*'];
+  const wildcardBranch = ownBranch(tree, '*');
   for (const key of Object.keys(value)) {
-    const keyBranch = tree[key];
+    const keyBranch = ownBranch(tree, key);
     const path = treePath.concat([key]);
 
     if (!keyBranch && !wildcardBranch && !globstarBranch) {
