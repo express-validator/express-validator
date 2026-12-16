@@ -107,7 +107,14 @@ function expandPath(
       // recursively find matching subpaths
       const selectedPaths = expandPath(value, segments, nextPath, [key]).concat(
         // skip the first remaining segment, if it matches the current key
-        rest[0] === key ? expandPath(value, rest.slice(1), nextPath, []) : [],
+        rest[0] === key
+          ? expandPath(value, rest.slice(1), nextPath, [])
+          : rest[0] === '*'
+          ? expandPath(value, rest.slice(1), nextPath, [key]).filter(({ path }) => {
+              const remaining = _.toPath(path).slice(nextPath.length);
+              return !remaining.length || _.has(value, remaining);
+            })
+          : [],
       );
       return _.uniqBy(selectedPaths, ({ path }) => path).map(({ path, values }) => ({
         path,
@@ -272,5 +279,5 @@ export function reconstructFieldPath(segments: readonly string[]): string {
 
 // Quote a literal field name using bracket notation.
 function quoteFieldPathSegment(segment: string): string {
-  return `[${JSON.stringify(segment)}]`;
+  return `["${segment.replace(/[\\"]/g, '\\$&')}"]`;
 }

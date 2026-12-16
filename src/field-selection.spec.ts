@@ -408,6 +408,22 @@ describe('selectFields()', () => {
       });
     });
 
+    it('selects fields when a globstar is followed by a wildcard', () => {
+      const req = {
+        query: { p: { q: { x: 'bad' } } },
+      };
+      const instances = selectFields(req, ['**.*.x'], ['query']);
+
+      expect(instances).toHaveLength(1);
+      expect(instances[0]).toMatchObject({
+        location: 'query',
+        path: 'p.q.x',
+        originalPath: '**.*.x',
+        pathValues: [['p', 'q']],
+        value: 'bad',
+      });
+    });
+
     it('selects field if its path is a globstar', () => {
       const req = {
         query: { '**': 'foo' },
@@ -580,8 +596,16 @@ describe('reconstructFieldPath()', () => {
     ['text segment with brackets', ['foo', '["bar"]'], 'foo["[\\"bar\\"]"]'],
     ['text segment with quotes', ['foo', 'bar"baz'], 'foo["bar\\"baz"]'],
     ['text segment with backslashes', ['foo', 'bar\\baz'], 'foo["bar\\\\baz"]'],
+    ['text segment with a dot and a newline', ['foo', 'a.\nb'], 'foo["a.\nb"]'],
   ])('%s', (_name, input, expected) => {
     expect(reconstructFieldPath(input)).toBe(expected);
+  });
+
+  it('sanitizes a key with a dot and a control character in place', async () => {
+    const req = { body: { 'a.\nb': ' x ' } };
+    await body('*').trim().run(req);
+
+    expect(req.body).toEqual({ 'a.\nb': 'x' });
   });
 });
 
