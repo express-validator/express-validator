@@ -54,14 +54,14 @@ export class Result<T = any> {
    * @returns an object from field name to error
    */
   mapped(): Record<string, T> {
-    return this.errors.reduce((mapping, error) => {
+    const mapping = new Map<string, T>();
+    for (const error of this.errors) {
       const key = error.type === 'field' ? error.path : `_${error.type}`;
-      if (!mapping[key]) {
-        mapping[key] = this.formatter(error);
+      if (!mapping.has(key)) {
+        mapping.set(key, this.formatter(error));
       }
-
-      return mapping;
-    }, {} as Record<string, T>);
+    }
+    return Object.fromEntries(mapping);
   }
 
   /**
