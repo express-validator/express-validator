@@ -15,7 +15,7 @@ export const bindAll = <T>(object: T): { [K in keyof T]: T[K] } => {
 
 export function toString(value: any): string {
   if (value instanceof Date) {
-    return value.toISOString();
+    return Number.isNaN(value.getTime()) ? '' : value.toISOString();
   } else if (value && typeof value === 'object' && value.toString) {
     if (typeof value.toString !== 'function') {
       return Object.getPrototypeOf(value).toString.call(value);
