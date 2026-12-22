@@ -469,6 +469,21 @@ describe('selectUnknownFields()', () => {
     expect(instances).toHaveLength(0);
   });
 
+  it.each(['foo.bar', 'foo.*', 'foo.*.bar'])(
+    'does not select null parent when only nested field %s is known',
+    field => {
+      const req = { body: { foo: null } };
+      const instances = selectUnknownFields(req, [field], ['body']);
+      expect(instances).toHaveLength(0);
+    },
+  );
+
+  it('selects null leaf which is not the target of a globstar', () => {
+    const req = { body: { foo: null } };
+    const instances = selectUnknownFields(req, ['**.bar'], ['body']);
+    expect(instances).toEqual([{ path: 'foo', value: null, location: 'body' }]);
+  });
+
   it('does not select any fields at a wildcard level', () => {
     const req = { body: { foo: 1, bar: 2 } };
     const instances = selectUnknownFields(req, ['*'], ['body']);
