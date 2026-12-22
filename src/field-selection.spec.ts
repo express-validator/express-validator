@@ -560,6 +560,35 @@ describe('selectUnknownFields()', () => {
       location: 'query',
     });
   });
+
+  it.each(['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'valueOf'])(
+    'selects unknown fields named like Object.prototype members (%s)',
+    key => {
+      const body = JSON.parse(`{"foo": 1, "${key}": "evil"}`);
+      const instances = selectUnknownFields({ body }, ['foo'], ['body']);
+      expect(instances).toEqual([{ path: key, value: 'evil', location: 'body' }]);
+    },
+  );
+
+  it('selects unknown nested fields named like Object.prototype members', () => {
+    const body = JSON.parse('{"obj": {"foo": 1, "toString": "evil"}}');
+    const instances = selectUnknownFields({ body }, ['obj.foo'], ['body']);
+    expect(instances).toEqual([{ path: 'obj.toString', value: 'evil', location: 'body' }]);
+  });
+
+  it('does not pollute Object.prototype for known __proto__ field paths', () => {
+    const req = { body: { foo: 1 } };
+    const instances = selectUnknownFields(req, ['__proto__.polluted', 'foo'], ['body']);
+    expect(instances).toHaveLength(0);
+    expect(({} as any).polluted).toBeUndefined();
+    expect(Object.prototype).not.toHaveProperty('polluted');
+  });
+
+  it('recognizes known fields named like Object.prototype members', () => {
+    const body = JSON.parse('{"toString": "known", "constructor": {"foo": 1}}');
+    const instances = selectUnknownFields({ body }, ['toString', 'constructor.foo'], ['body']);
+    expect(instances).toHaveLength(0);
+  });
 });
 
 describe('reconstructFieldPath()', () => {
