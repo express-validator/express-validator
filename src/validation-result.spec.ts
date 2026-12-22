@@ -53,6 +53,15 @@ describe('#array()', () => {
 });
 
 describe('#mapped()', () => {
+  it('keeps the first error even when its formatted value is falsy', () => {
+    const result = validationResult({ [contextsKey]: makeContextsList(allErrors) }).formatWith(
+      error => (error.msg === 'blabla' ? 0 : 1),
+    );
+
+    expect(result.mapped()).toEqual({ foo: 0, bar: 1 });
+    expect(result.array({ onlyFirstError: true })).toEqual([0, 1]);
+  });
+
   it('returns an object with the first error of each field', () => {
     const result = validationResult({ [contextsKey]: makeContextsList(allErrors) });
     expect(result.mapped()).toEqual({
