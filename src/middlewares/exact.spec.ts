@@ -81,6 +81,12 @@ it('only adds an error if there are unknown fields', async () => {
   expect(result.isEmpty()).toBe(true);
 });
 
+it('does not fail when the parent of a known field is null', async () => {
+  const req = { body: { user: null } };
+  const result = await checkExact(check('user.name').optional()).run(req);
+  expect(result.isEmpty()).toBe(true);
+});
+
 it('works as a middleware', done => {
   const req = {};
   checkExact([])(req, {}, () => {

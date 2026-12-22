@@ -177,7 +177,7 @@ function findUnknownFields(
     return unknownFields;
   }
 
-  if (typeof value !== 'object') {
+  if (value === null || typeof value !== 'object') {
     if (!treePath.length || globstarBranch) {
       // This is either
       // a. a req.body that isn't an object (e.g. `req.body = 'bla'`), and wasn't validated either
