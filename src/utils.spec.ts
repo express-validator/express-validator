@@ -5,6 +5,7 @@ describe('#toString', () => {
     ['boolean', false, 'false'],
     ['null', null, ''],
     ['undefined', undefined, ''],
+    ['invalid Date', new Date(NaN), ''],
     ['NaN', NaN, ''],
     // new Date(Date.UTC()) makes sure we'll not have to deal with timezones
     ['Date object', new Date(Date.UTC(2019, 4, 1, 10, 30, 50, 0)), '2019-05-01T10:30:50.000Z'],
