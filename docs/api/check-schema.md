@@ -78,6 +78,20 @@ A field schema is an object whose keys can be a mix of one or more of
 
 If the object keys are none of the above, then it has to be a [custom schema](#custom-schema).
 
+In TypeScript, use `as const` when defining a schema separately to keep the
+argument lists for built-in validators and sanitizers as tuples:
+
+```ts
+const ageSchema = {
+  age: {
+    isInt: { options: [{ min: 0 }] },
+    toInt: { options: [10] },
+  },
+} as const;
+
+checkSchema(ageSchema, ['body']);
+```
+
 ### Built-in Validators
 
 Any of the [built-in validators](./validation-chain.md#built-in-validators) can be used in a field schema.

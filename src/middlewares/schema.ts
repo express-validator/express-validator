@@ -51,7 +51,7 @@ type ValidatorSchemaOptions<K extends keyof Validators<any>> =
       /**
        * Options to pass to the validator.
        */
-      options?: Parameters<Validators<any>[K]> | Parameters<Validators<any>[K]>[0];
+      options?: Readonly<Parameters<Validators<any>[K]>> | Parameters<Validators<any>[K]>[0];
     });
 
 type CustomValidatorSchemaOptions = BaseValidatorSchemaOptions & {
@@ -73,7 +73,7 @@ type SanitizerSchemaOptions<K extends keyof Sanitizers<any>> =
       /**
        * Options to pass to the sanitizer.
        */
-      options?: Parameters<Sanitizers<any>[K]> | Parameters<Sanitizers<any>[K]>[0];
+      options?: Readonly<Parameters<Sanitizers<any>[K]>> | Parameters<Sanitizers<any>[K]>[0];
     };
 
 type CustomSanitizerSchemaOptions = {
