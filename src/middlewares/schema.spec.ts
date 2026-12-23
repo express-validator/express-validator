@@ -14,6 +14,24 @@ it('creates a validation chain for each field in the schema', () => {
   expect(chainToContext(chains[1]).fields).toEqual(['bar']);
 });
 
+it('accepts readonly option tuples in a reusable schema', async () => {
+  const schema = {
+    age: {
+      isInt: { options: [{ min: 0 }] },
+      toInt: { options: [10] },
+    },
+  } as const;
+
+  const chains = checkSchema(schema, ['body']);
+  const req = { body: { age: '12' } };
+  const [valid] = await chains.run(req);
+  expect(valid.isEmpty()).toBe(true);
+  expect(req.body.age).toBe(12);
+
+  const [invalid] = await chains.run({ body: { age: '-1' } });
+  expect(invalid.array()).toHaveLength(1);
+});
+
 it('creates chain with an error message', () => {
   const chain = checkSchema({
     foo: {
