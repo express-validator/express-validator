@@ -37,6 +37,15 @@ describe.each(['', 0, false])('with falsy error message %p', message => {
   });
 });
 
+it('reports only the existing field matched by a wildcard after a globstar', async () => {
+  const result = await check('**.*.x', ['body'])
+    .isInt()
+    .run({ body: { p: { q: { x: 'bad' } } } });
+  expect(result.array()).toEqual([
+    { type: 'field', value: 'bad', msg: 'Invalid value', path: 'p.q.x', location: 'body' },
+  ]);
+});
+
 it('has context handler methods', () => {
   const chain = check('foo');
   Object.keys(ContextHandlerImpl.prototype).forEach(method => {
