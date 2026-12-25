@@ -580,8 +580,52 @@ describe('reconstructFieldPath()', () => {
     ['text segment with brackets', ['foo', '["bar"]'], 'foo["[\\"bar\\"]"]'],
     ['text segment with quotes', ['foo', 'bar"baz'], 'foo["bar\\"baz"]'],
     ['text segment with backslashes', ['foo', 'bar\\baz'], 'foo["bar\\\\baz"]'],
+    ['text segment with a dot and a newline', ['foo', 'a.\nb'], 'foo["a.\nb"]'],
+    ['text segment with a dot and a tab', ['foo', 'a.\tb'], 'foo["a.\tb"]'],
+    [
+      'text segment with quotes and a newline',
+      ['foo', 'say "hi"\nnow'],
+      'foo["say \\"hi\\"\nnow"]',
+    ],
   ])('%s', (_name, input, expected) => {
     expect(reconstructFieldPath(input)).toBe(expected);
+  });
+});
+
+describe('quoted field names with control characters', () => {
+  it.each([
+    ['a newline', 'a.\nb', '["a.\nb"]'],
+    ['a tab', 'x.\ty', '["x.\ty"]'],
+    ['quotes and a newline', 'say "hi"\nnow', '["say \\"hi\\"\nnow"]'],
+  ])('selects the key with %s', (_name, key, path) => {
+    const req = { body: { [key]: 'value' } };
+    const instances = selectFields(req, ['*'], ['body']);
+
+    expect(instances).toHaveLength(1);
+    expect(instances[0]).toMatchObject({ path, value: 'value' });
+  });
+
+  it('sanitizes the key in place', async () => {
+    const req = { body: { 'a.\nb': ' x ' } };
+    await body('*').trim().run(req);
+
+    expect(req.body).toEqual({ 'a.\nb': 'x' });
+  });
+
+  it('validates the value of the key', async () => {
+    const req = { body: { 'a.\nb': 'bad' } };
+    await body('*').isInt().run(req);
+
+    expect(validationResult(req).array()).toEqual([
+      { type: 'field', value: 'bad', msg: 'Invalid value', path: '["a.\nb"]', location: 'body' },
+    ]);
+  });
+
+  it('returns the key from matchedData()', async () => {
+    const req = { body: { 'a.\nb': 'x' } };
+    await body('*').isString().run(req);
+
+    expect(matchedData(req)).toEqual({ 'a.\nb': 'x' });
   });
 });
 
