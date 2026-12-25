@@ -1,3 +1,4 @@
+import * as _ from 'lodash';
 import { Request } from './base';
 import { ContextRunningOptions, ResultWithContext, ValidationChainLike } from './chain';
 
@@ -16,11 +17,16 @@ export const bindAll = <T>(object: T): { [K in keyof T]: T[K] } => {
 export function toString(value: any): string {
   if (value instanceof Date) {
     return Number.isNaN(value.getTime()) ? '' : value.toISOString();
-  } else if (value && typeof value === 'object' && value.toString) {
-    if (typeof value.toString !== 'function') {
-      return Object.getPrototypeOf(value).toString.call(value);
-    }
-    return value.toString();
+  } else if (Array.isArray(value)) {
+    // `Array.prototype.toString` throws if any of the items doesn't have a usable `toString`.
+    return value
+      .map(item => (Array.isArray(item) || _.isPlainObject(item) ? toString(item) : item))
+      .join(',');
+  } else if (value && typeof value === 'object') {
+    // `toString` might be missing (e.g. `Object.create(null)`), or be overwritten by user input.
+    return typeof value.toString === 'function'
+      ? value.toString()
+      : Object.prototype.toString.call(value);
   } else if (value == null || (isNaN(value) && !value.length)) {
     return '';
   }
