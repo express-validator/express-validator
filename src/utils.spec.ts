@@ -20,6 +20,9 @@ describe('#toString', () => {
     ],
     ['object without custom toString', {}, '[object Object]'],
     ['array', [1, 2, 3], '1,2,3'],
+    ['array with null, undefined and NaN', [null, undefined, NaN], ',,NaN'],
+    ['array with object without prototype', [1, Object.create(null)], '1,[object Object]'],
+    ['nested array with null toString', [[{ toString: null }], 2], '[object Object],2'],
   ])('on %s', (_description, input, expected) => {
     expect(toString(input)).toBe(expected);
   });
