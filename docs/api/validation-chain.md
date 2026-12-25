@@ -322,6 +322,25 @@ body('username')
   .custom(checkEmailExists);
 ```
 
+When a field path contains a [wildcard](../guides/field-selection.md#wildcards),
+each validator runs on all matching fields before the chain moves to the next step.
+
+```js
+body('documents.*').isString().bail().custom(checkDocument);
+```
+
+For `{ documents: [false, 3, 'ok'] }`, `.isString()` reports errors for both
+`documents[0]` and `documents[1]`. Then `.bail()` skips `checkDocument` for **all**
+three fields, including `documents[2]`. It doesn't remove errors already reported.
+
+If you want one error for the whole array, validate `documents` directly instead:
+
+```js
+body('documents')
+  .custom(value => Array.isArray(value) && value.every(item => typeof item === 'string'))
+  .withMessage('Documents must be an array of strings');
+```
+
 If the `level` option is set to `request`, then also no further validation chains will run on the current request.
 For example:
 

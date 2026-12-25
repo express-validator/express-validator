@@ -99,3 +99,32 @@ it('passes unexpected errors down to other middlewares', done => {
     done();
   });
 });
+
+describe('bail with wildcard fields', () => {
+  it('keeps every error from the preceding validator and stops the whole chain', async () => {
+    const checkDocument = jest.fn(() => true);
+    const result = await check('documents.*', ['body'])
+      .isString()
+      .bail()
+      .custom(checkDocument)
+      .run({ body: { documents: [false, 3, 'ok'] } });
+
+    expect(result.array()).toEqual([
+      expect.objectContaining({ path: 'documents[0]' }),
+      expect.objectContaining({ path: 'documents[1]' }),
+    ]);
+    expect(checkDocument).not.toHaveBeenCalled();
+  });
+
+  it('continues for every match when the preceding validator succeeds', async () => {
+    const checkDocument = jest.fn(() => true);
+    const result = await check('documents.*', ['body'])
+      .isString()
+      .bail()
+      .custom(checkDocument)
+      .run({ body: { documents: ['first', 'second'] } });
+
+    expect(result.isEmpty()).toBe(true);
+    expect(checkDocument).toHaveBeenCalledTimes(2);
+  });
+});
