@@ -71,8 +71,11 @@ Most of the functionality exposed by the validation chain actually comes from
 in string validation.
 
 This includes _all_ of validator.js validators and sanitizers,
-from commonly used `isEmail`, `isLength`, and `trim` to the more niche `isISBN`, `isMultibyte` and
+from commonly used `isEmail`, `isLength`, `isAlpha`, and `trim` to the more niche `isISBN`, `isMultibyte` and
 `stripLow`!
+
+For example, `body('username').isAlpha()` validates that the `username` field contains only
+alphabetic characters.
 
 These are called **standard validators** and **standard sanitizers** in express-validator.
 
