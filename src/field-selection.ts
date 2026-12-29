@@ -125,21 +125,31 @@ export const selectUnknownFields = (
   knownFields: string[],
   locations: Location[],
 ): UnknownFieldInstance[] => {
+  const instances: UnknownFieldInstance[] = [];
+  let defaultTree: Tree | undefined;
+  for (const location of locations) {
+    if (req[location] == null) {
+      continue;
+    }
+
+    const tree =
+      location === 'headers'
+        ? buildFieldTree(knownFields.map(field => field.toLowerCase()))
+        : (defaultTree ??= buildFieldTree(knownFields));
+    instances.push(...findUnknownFields(location, req[location], tree));
+  }
+
+  return instances;
+};
+
+function buildFieldTree(knownFields: string[]): Tree {
   const tree: Tree = {};
   knownFields.forEach(field => {
     const segments = field === '' ? [''] : _.toPath(field);
     pathToTree(segments, tree);
   });
-
-  const instances: UnknownFieldInstance[] = [];
-  for (const location of locations) {
-    if (req[location] != null) {
-      instances.push(...findUnknownFields(location, req[location], tree));
-    }
-  }
-
-  return instances;
-};
+  return tree;
+}
 
 function pathToTree(segments: string[], tree: Tree) {
   // Will either create or merge into existing branch for the current path segment

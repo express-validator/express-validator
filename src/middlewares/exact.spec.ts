@@ -1,6 +1,6 @@
 import { checkExact } from './exact';
 import { checkSchema } from './schema';
-import { check } from './validation-chain-builders';
+import { check, header } from './validation-chain-builders';
 
 it.each([
   ['single chain', check('banana')],
@@ -85,5 +85,24 @@ it('works as a middleware', done => {
   const req = {};
   checkExact([])(req, {}, () => {
     done();
+  });
+});
+
+it('treats validated header names case-insensitively', async () => {
+  const validReq = { headers: { 'x-api-key': 'secret' } };
+  const validResult = await checkExact(header('X-Api-Key'), { locations: ['headers'] }).run(
+    validReq,
+  );
+  expect(validResult.isEmpty()).toBe(true);
+
+  const extraReq = { headers: { 'x-api-key': 'secret', 'x-extra': '1' } };
+  const extraResult = await checkExact(header('X-Api-Key'), { locations: ['headers'] }).run(
+    extraReq,
+  );
+  const errors = extraResult.array();
+  expect(errors).toHaveLength(1);
+  expect(errors[0]).toMatchObject({
+    type: 'unknown_fields',
+    fields: [{ location: 'headers', path: 'x-extra', value: '1' }],
   });
 });

@@ -560,6 +560,35 @@ describe('selectUnknownFields()', () => {
       location: 'query',
     });
   });
+
+  it('matches known header fields case-insensitively', () => {
+    const req = {
+      headers: { 'x-api-key': 'secret', 'x-extra': '1' },
+    };
+    const instances = selectUnknownFields(req, ['X-Api-Key'], ['headers']);
+    expect(instances).toEqual([
+      {
+        location: 'headers',
+        path: 'x-extra',
+        value: '1',
+      },
+    ]);
+  });
+
+  it('keeps non-header locations case-sensitive when combined with headers', () => {
+    const req = {
+      body: { 'x-api-key': '1' },
+      headers: { 'x-api-key': '2' },
+    };
+    const instances = selectUnknownFields(req, ['X-Api-Key'], ['body', 'headers']);
+    expect(instances).toEqual([
+      {
+        location: 'body',
+        path: 'x-api-key',
+        value: '1',
+      },
+    ]);
+  });
 });
 
 describe('reconstructFieldPath()', () => {
