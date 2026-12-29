@@ -74,6 +74,33 @@ describe('#optional()', () => {
     contextHandler.optional(false);
     expect(builder.setOptional).toHaveBeenNthCalledWith(3, false);
   });
+
+  it('sets optional flag to the values option', () => {
+    contextHandler.optional({ values: 'undefined' });
+    expect(builder.setOptional).toHaveBeenNthCalledWith(1, 'undefined');
+
+    contextHandler.optional({ values: 'null' });
+    expect(builder.setOptional).toHaveBeenNthCalledWith(2, 'null');
+
+    contextHandler.optional({ values: 'falsy' });
+    expect(builder.setOptional).toHaveBeenNthCalledWith(3, 'falsy');
+  });
+
+  it('prefers the values option over the deprecated nullable and checkFalsy options', () => {
+    contextHandler.optional({ values: 'null', checkFalsy: true });
+    expect(builder.setOptional).toHaveBeenNthCalledWith(1, 'null');
+
+    contextHandler.optional({ values: 'undefined', nullable: true });
+    expect(builder.setOptional).toHaveBeenNthCalledWith(2, 'undefined');
+  });
+
+  it('sets optional flag to undefined if no option is enabled', () => {
+    contextHandler.optional({});
+    expect(builder.setOptional).toHaveBeenNthCalledWith(1, 'undefined');
+
+    contextHandler.optional({ nullable: false, checkFalsy: false });
+    expect(builder.setOptional).toHaveBeenNthCalledWith(2, 'undefined');
+  });
 });
 
 describe('#hide()', () => {
